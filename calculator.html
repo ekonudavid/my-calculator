@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-School Graphing Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --calc-body: #3c3c3c;
+            --lcd-bg: #9eb29b;
+            --btn-num: #efefef;
+            --btn-func: #2d2d2d;
+            --btn-orange: #f39c12;
+            --btn-shift: #f1c40f;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .calculator {
+            background: var(--calc-body);
+            padding: 25px;
+            border-radius: 30px;
+            box-shadow: 0px 15px 0px #1a1a1a, 0px 25px 50px rgba(0,0,0,0.8);
+            width: 360px;
+            border: 2px solid #555;
+        }
+
+        .top-info {
+            display: flex;
+            justify-content: space-between;
+            color: #bdc3c7;
+            font-size: 10px;
+            margin-bottom: 8px;
+            padding: 0 5px;
+        }
+
+        #shift-indicator { visibility: hidden; color: var(--btn-shift); font-weight: bold; }
+        #shift-indicator.active { visibility: visible; }
+
+        .graph-container {
+            background: #8fa291;
+            border: 3px solid #222;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            display: none;
+            height: 160px;
+        }
+
+        .display {
+            background: var(--lcd-bg);
+            padding: 15px;
+            border-radius: 4px;
+            text-align: right;
+            margin-bottom: 20px;
+            box-shadow: inset 0px 4px 10px rgba(0,0,0,0.4);
+            border: 2px solid #222;
+        }
+
+        .upper-display { color: #2d3436; font-size: 14px; min-height: 18px; }
+        .lower-display { color: #000; font-size: 32px; font-weight: bold; }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            height: 45px;
+            border: none;
+            border-radius: 8px;
+            background: var(--btn-func);
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0px 4px #1a1a1a;
+        }
+
+        button:active { transform: translateY(2px); box-shadow: 0px 2px #1a1a1a; }
+
+        .btn-num { background: var(--btn-num); color: #000; font-size: 18px; }
+        .btn-orange { background: var(--btn-orange); color: white; }
+        .btn-shift { background: var(--btn-shift); color: #000; font-weight: bold; }
+        .btn-blue { background: #3498db; }
+
+        .history-controls {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 5px;
+        }
+
+        .history-controls button {
+            height: 25px;
+            font-size: 10px;
+            padding: 0 10px;
+            background: #555;
+        }
+
+        .history-panel {
+            margin-top: 5px;
+            background: #222;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 100px;
+            overflow-y: auto;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div class="top-info">
+        <span id="shift-indicator">S</span>
+        <span>NATURAL-V.P.A.M.</span>
+        <span>JS-991 EX</span>
+    </div>
+
+    <div class="graph-container" id="graph-container">
+        <canvas id="graphCanvas" width="310" height="160"></canvas>
+    </div>
+
+    <div class="display">
+        <div id="prev-op" class="upper-display"></div>
+        <div id="curr-op" class="lower-display">0</div>
+    </div>
+    
+    <div class="button-grid">
+        <button class="btn-shift" onclick="toggleShift()">SHIFT</button>
+        <button onclick="handleSci('sin')">sin</button>
+        <button onclick="handleSci('cos')">cos</button>
+        <button onclick="handleSci('tan')">tan</button>
+        <button class="btn-blue" onclick="toggleGraph()">GRAPH</button>
+
+        <button onclick="append('log10(')">log</button>
+        <button onclick="append('ln(')">ln</button>
+        <button onclick="append('^2')">x²</button>
+        <button onclick="append('^')">xʸ</button>
+        <button onclick="append('sqrt(')">√</button>
+
+        <button class="btn-num" onclick="append('7')">7</button>
+        <button class="btn-num" onclick="append('8')">8</button>
+        <button class="btn-num" onclick="append('9')">9</button>
+        <button class="btn-orange" onclick="deleteLast()">DEL</button>
+        <button class="btn-orange" onclick="clearDisplay()">AC</button>
+
+        <button class="btn-num" onclick="append('4')">4</button>
+        <button class="btn-num" onclick="append('5')">5</button>
+        <button class="btn-num" onclick="append('6')">6</button>
+        <button onclick="append('*')">×</button>
+        <button onclick="append('/')">÷</button>
+
+        <button class="btn-num" onclick="append('1')">1</button>
+        <button class="btn-num" onclick="append('2')">2</button>
+        <button class="btn-num" onclick="append('3')">3</button>
+        <button onclick="append('+')">+</button>
+        <button onclick="append('-')">−</button>
+
+        <button class="btn-num" onclick="append('0')">0</button>
+        <button class="btn-num" onclick="append('.')">.</button>
+        <button onclick="append('x')">x</button>
+        <button onclick="append('Ans')">Ans</button>
+        <button class="btn-num" style="background:#bdc3c7" onclick="calculate()">=</button>
+    </div>
+
+    <div class="history-controls">
+        <span style="color:#888; font-size: 10px;">HISTORY LOG</span>
+        <div>
+            <button onclick="downloadHistory()">SAVE 💾</button>
+            <button onclick="clearHistory()">CLR</button>
+        </div>
+    </div>
+    <div class="history-panel" id="history-list"></div>
+</div>
+
+<script>
+    let expr = '';
+    let shift = false;
+    let lastAns = '0';
+
+    function append(v) { 
+        if(expr === '0' && v !== '.') expr = '';
+        expr += v; 
+        update(); 
+    }
+
+    function toggleShift() { 
+        shift = !shift; 
+        document.getElementById('shift-indicator').classList.toggle('active'); 
+    }
+
+    function handleSci(f) {
+        if(shift) {
+            append('a' + f + '(');
+            toggleShift();
+        } else {
+            append(f + '(');
+        }
+    }
+
+    function clearDisplay() { expr = ''; update(); document.getElementById('prev-op').innerText = ''; }
+    function deleteLast() { expr = expr.slice(0,-1); update(); }
+    function update() { document.getElementById('curr-op').innerText = expr || '0'; }
+
+    function calculate() {
+        try {
+            let final = expr.replace(/Ans/g, lastAns);
+            const res = math.evaluate(final);
+            addHistory(expr, res);
+            document.getElementById('prev-op').innerText = expr + ' =';
+            lastAns = res.toString();
+            expr = lastAns;
+            update();
+        } catch(e) { document.getElementById('curr-op').innerText = 'Error'; expr = ''; }
+    }
+
+    function addHistory(e, r) {
+        const div = document.getElementById('history-list');
+        div.innerHTML = `<div>${e} = ${r}</div>` + div.innerHTML;
+    }
+
+    function clearHistory() { document.getElementById('history-list').innerHTML = ''; }
+
+    function downloadHistory() {
+        const text = document.getElementById('history-list').innerText;
+        const blob = new Blob([text], {type: 'text/plain'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'calc_history.txt';
+        a.click();
+    }
+
+    function toggleGraph() {
+        const g = document.getElementById('graph-container');
+        g.style.display = (g.style.display === 'block') ? 'none' : 'block';
+        if(g.style.display === 'block') draw();
+    }
+
+    function draw() {
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0,0,w,h);
+        ctx.strokeStyle = '#555';
+        ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath();
+        let first = true;
+        for(let px=0; px<w; px++) {
+            let x = (px - w/2)/20;
+            try {
+                let y = math.evaluate(expr, {x: x});
+                let py = h/2 - (y*20);
+                if(first) { ctx.moveTo(px,py); first=false; } else ctx.lineTo(px,py);
+            } catch(e){}
+        }
+        ctx.stroke();
+    }
+</script>
+</body>
+</html>
+
